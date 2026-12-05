@@ -698,6 +698,10 @@ function admin_url($path = '')
     }
     $page = $query['page'] ?? 'employee-tracker';
     unset($query['page']);
+    // الأقسام تُعرض داخل صفحة الإدارة: الروابط بينها تبقى في نفس الوضع
+    if (request()->boolean('embed')) {
+        $query['embed'] = 1;
+    }
     $url = url('/admin/' . $page);
     return $query ? $url . '?' . http_build_query($query) : $url;
 }

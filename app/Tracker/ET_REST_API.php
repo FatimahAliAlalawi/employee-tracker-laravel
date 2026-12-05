@@ -471,9 +471,15 @@ class ET_REST_API {
 		}
 		ET_Security::clear_failures( $lock_key );
 
-		$token   = ET_Security::issue_employee_token( $employee->id );
+		$token = ET_Security::issue_employee_token( $employee->id );
 		// كوكي HttpOnly بنفس التوكن — فقط حتى تُفتح المرفقات المحمية من روابطها مباشرة
 		ET_Security::set_cookie( ET_Security::EMPLOYEE_COOKIE, $token, time() + ET_Security::employee_session_hours() * HOUR_IN_SECONDS );
+
+		return rest_ensure_response( self::employee_session_payload( $employee, $token ) );
+	}
+
+	/** بيانات بدء جلسة الموظف (التوكن + حالة تحديث اليوم + التحفيز) — تستخدمها صفحة الموظف وواجهة /login */
+	public static function employee_session_payload( $employee, $token ) {
 		// 'manual' فقط: تحديث أُنشئ تلقائيًا لمجرد تعليم مهمة "منجزة" (source='task_auto') لا يجب أن
 		// يُظهر للموظف بنموذج التحديث اليدوي نفسه شارة "تم الإرسال اليوم" أو يمنعه من الكتابة يدويًا —
 		// فالخياران (يدوي / تعليم مهمة) مستقلان تمامًا من ناحية نموذج التحديث اليدوي، حتى لو احتُسب
@@ -481,9 +487,9 @@ class ET_REST_API {
 		$today   = ET_Updates::get_today_update( $employee->id, null, 'manual' );
 		$settings = ET_Settings::get();
 
-		return rest_ensure_response( array(
+		return array(
 			'token'              => $token,
-			'employee'           => array( 'id' => (int) $employee->id, 'name' => $employee->name ),
+			'employee'           => array( 'id' => (int) $employee->id, 'name' => $employee->name, 'email' => (string) $employee->email ),
 			'already_submitted'  => (bool) $today && empty( $settings['allow_multiple_updates'] ),
 			'can_edit'           => $today ? ET_Updates::can_edit( $today ) : false,
 			'gamification'       => ! empty( $settings['show_gamification'] ) ? array(
@@ -491,7 +497,7 @@ class ET_REST_API {
 				'month_days'      => ET_Updates::committed_days_this_month( $employee->id ),
 				'month_updates'   => ET_Updates::achievements_count_this_month( $employee->id ),
 			) : null,
-		) );
+		);
 	}
 
 	/** POST /me/password — الموظف يغيّر كلمة مروره بنفسه (يتطلب كلمة المرور الحالية) */

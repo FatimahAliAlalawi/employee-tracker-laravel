@@ -248,6 +248,14 @@ class ET_Security {
 		return true;
 	}
 
+	/** رقم حساب المدير صاحب توكن جلسة إدارة صالح، أو 0 */
+	public static function admin_user_id_from_token( $token ) {
+		if ( is_wp_error( self::verify_admin_session_token( $token ) ) ) return 0;
+		list( $payload_b64 ) = explode( '.', (string) $token, 2 );
+		$payload = json_decode( self::b64url_decode( $payload_b64 ), true );
+		return (int) ( $payload['uid'] ?? 0 );
+	}
+
 	/** اسم المدير صاحب توكن جلسة الإدارة (لسجل التدقيق)، أو '' */
 	public static function admin_name_from_token( $token ) {
 		if ( is_wp_error( self::verify_admin_session_token( $token ) ) ) return '';

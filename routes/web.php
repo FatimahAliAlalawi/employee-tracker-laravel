@@ -6,19 +6,23 @@ use App\Http\Controllers\AppController;
 use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
 
-// صفحة الموظفين (بديل الشورت كود) — وأيضًا ?et_file=... لفتح المرفقات المحمية
-Route::get('/', [AppController::class, 'index'])->name('tracker');
-
-// دخول مديري النظام
-Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:20,1');
+/*
+| ثلاث صفحات:
+|   /          صفحة الدخول (بريد + كلمة مرور) — وأيضًا ?et_file=... لفتح المرفقات المحمية
+|   /employee  صفحة الموظف
+|   /admin     صفحة الإدارة (كل شيء: المهام، الحضور، الإجازات، الموظفون، التقارير، الإعدادات...)
+*/
+Route::get('/', [AuthController::class, 'show'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:30,1');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::get('/login', fn () => redirect('/'));
 
-// لوحة الإدارة
-Route::middleware('auth')->group(function () {
-    Route::redirect('/admin', '/admin/employee-tracker');
+Route::get('/employee', [AppController::class, 'employee'])->name('employee');
 
-    // حسابات المديرين
+Route::middleware(['admin.token', 'auth'])->group(function () {
+    Route::get('/admin', [AppController::class, 'admin'])->name('admin');
+
+    // أقسام الإدارة التي تُعرض داخل صفحة الإدارة (?embed=1)
     Route::get('/admin/et-admins', [AdminUsersController::class, 'index'])->name('admins.index');
     Route::post('/admin/et-admins', [AdminUsersController::class, 'store'])->name('admins.store');
     Route::post('/admin/et-admins/{user}/password', [AdminUsersController::class, 'updatePassword'])->name('admins.password');

@@ -7,11 +7,11 @@
   @endif
 
   <h1 class="et-h1">المديرون</h1>
-  <p class="et-sub">كل مدير يدخل ببريده وكلمة مروره، في هذه اللوحة وفي تبويب "🔐 دخول الإدارة" بصفحة الموظفين.</p>
+  <p class="et-sub">كل مدير يدخل ببريده وكلمة مروره، من صفحة الدخول نفسها التي يستخدمها الموظفون، والنظام يفتح له صفحة الإدارة تلقائيًا.</p>
 
   <div class="et-panel">
     <h2>إضافة مدير</h2>
-    <form method="post" action="{{ url('/admin/et-admins') }}">
+    <form method="post" action="{{ url('/admin/et-admins?embed=1') }}">
       <input type="hidden" name="_token" value="{{ csrf_token() }}">
       <div class="et-form-grid">
         <div><label for="adm-name">الاسم *</label><input id="adm-name" type="text" name="name" value="{{ old('name') }}" required></div>
@@ -34,7 +34,7 @@
           <td dir="ltr" style="text-align:right;">{{ $u->email }}</td>
           <td>{{ optional($u->created_at)->format('Y-m-d') }}</td>
           <td>
-            <form method="post" action="{{ url('/admin/et-admins/'.$u->id.'/password') }}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <form method="post" action="{{ url('/admin/et-admins/'.$u->id.'/password?embed=1') }}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
               <input type="hidden" name="_token" value="{{ csrf_token() }}">
               <input type="password" name="password" dir="ltr" minlength="8" required placeholder="كلمة مرور جديدة" autocomplete="new-password" aria-label="كلمة مرور جديدة لـ {{ $u->name }}" style="padding:6px 9px;border:1px solid #E4E7EC;border-radius:8px;width:150px;">
               <input type="password" name="password_confirmation" dir="ltr" minlength="8" required placeholder="تأكيدها" autocomplete="new-password" aria-label="تأكيد كلمة المرور" style="padding:6px 9px;border:1px solid #E4E7EC;border-radius:8px;width:120px;">
@@ -43,7 +43,7 @@
           </td>
           <td>
             @if ($u->id !== $me)
-              <form method="post" action="{{ url('/admin/et-admins/'.$u->id.'/delete') }}" onsubmit="return confirm(@js('حذف حساب '.$u->name.'؟ لن يستطيع الدخول بعدها.'));">
+              <form method="post" action="{{ url('/admin/et-admins/'.$u->id.'/delete?embed=1') }}" onsubmit="return confirm(@js('حذف حساب '.$u->name.'؟ لن يستطيع الدخول بعدها.'));">
                 <input type="hidden" name="_token" value="{{ csrf_token() }}">
                 <button type="submit" class="button-link">حذف</button>
               </form>

@@ -13,7 +13,7 @@
 </head>
 <body>
 
-		<div id="et-app" class="et-app" dir="rtl" data-rest="<?php echo e( $rest_url ); ?>" data-nonce="<?php echo e( $nonce ); ?>">
+		<div id="et-app" class="et-app" dir="rtl" data-rest="<?php echo e( $rest_url ); ?>" data-nonce="<?php echo e( $nonce ); ?>" data-mode="<?php echo e( $mode ); ?>" data-logout="<?php echo e( url( '/logout' ) ); ?>" data-admin-token="<?php echo e( $admin_token ); ?>" data-employee-session="<?php echo e( $employee_session ? json_encode( $employee_session, JSON_UNESCAPED_UNICODE ) : '' ); ?>">
 			<div class="et-admin-header-tools" id="et-global-tools">
 				<input type="text" id="et-header-search" class="et-header-search" placeholder="🔍 بحث عام…" autocomplete="off" hidden>
 				<div style="position:relative;">
@@ -25,28 +25,6 @@
 					</div>
 				</div>
 				<button type="button" class="et-dark-toggle" id="et-dark-toggle" title="الوضع الداكن">🌙</button>
-			</div>
-
-			<div class="et-card et-card--picker et-login" id="et-view-picker">
-				<div class="et-badge-top"><?php echo e( $system_name ); ?></div>
-				<h1 class="et-title">تسجيل الدخول</h1>
-				<p class="et-subtitle">ادخل ببريدك الإلكتروني وكلمة المرور التي استلمتها من الإدارة</p>
-				<div class="et-login-switch" role="tablist" aria-label="نوع الحساب">
-					<button type="button" role="tab" class="et-login-switch-btn et-login-switch-btn--active" id="et-login-as-employee" aria-selected="true">موظف</button>
-					<button type="button" role="tab" class="et-login-switch-btn" id="et-goto-admin" aria-selected="false">إدارة</button>
-				</div>
-				<form id="et-login-form" class="et-login-form" novalidate>
-					<label class="et-label" for="et-login-email">البريد الإلكتروني</label>
-					<input type="email" id="et-login-email" class="et-search-input et-login-input" dir="ltr" autocomplete="username" inputmode="email" required>
-					<label class="et-label" for="et-login-password">كلمة المرور</label>
-					<div class="et-pass-wrap">
-						<input type="password" id="et-login-password" class="et-search-input et-login-input" dir="ltr" autocomplete="current-password" required>
-						<button type="button" class="et-pass-toggle" data-target="et-login-password" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
-					</div>
-					<div id="et-picker-msg" class="et-inline-msg et-inline-msg--error" role="alert" hidden></div>
-					<button type="submit" class="et-submit-btn" id="et-login-submit">دخول</button>
-				</form>
-				<p class="et-login-help">نسيت كلمة المرور؟ تواصل مع الإدارة لإعادة تعيينها.</p>
 			</div>
 
 			<div class="et-card" id="et-view-form" hidden>
@@ -372,36 +350,14 @@
 				<div class="et-success-icon">✅</div>
 				<h1 class="et-title">تم تسجيل تحديثك بنجاح</h1>
 				<p class="et-subtitle">شكرًا لك، استمر في الإنجاز 👏</p>
-				<button type="button" class="et-link-back" id="et-success-back">‹ الرجوع للصفحة الرئيسية</button>
+				<button type="button" class="et-link-back" id="et-success-back">‹ الرجوع لصفحتي</button>
 			</div>
 
 			<div class="et-card" id="et-view-admin" hidden>
-				<button type="button" class="et-link-back" id="et-admin-back" hidden>‹ رجوع لصفحة الموظفين</button>
-
-				<div id="et-admin-login-box" class="et-login">
-					<div class="et-badge-top"><?php echo e( $system_name ); ?></div>
-					<h1 class="et-title">تسجيل الدخول</h1>
-					<p class="et-subtitle">دخول الإدارة بحسابك الشخصي — نفس بريدك وكلمة مرورك في لوحة الإدارة</p>
-					<div class="et-login-switch" role="tablist" aria-label="نوع الحساب">
-					<button type="button" role="tab" class="et-login-switch-btn" id="et-admin-switch-employee" aria-selected="false">موظف</button>
-					<button type="button" role="tab" class="et-login-switch-btn et-login-switch-btn--active" id="et-admin-switch-admin" aria-selected="true">إدارة</button>
-				</div>
-					<form id="et-admin-login-form" class="et-login-form" novalidate>
-						<label class="et-label" for="et-admin-email-input">البريد الإلكتروني</label>
-						<input type="email" id="et-admin-email-input" class="et-search-input et-login-input" dir="ltr" autocomplete="username" inputmode="email" required>
-						<label class="et-label" for="et-admin-code-input">كلمة المرور</label>
-						<div class="et-pass-wrap">
-							<input type="password" id="et-admin-code-input" class="et-search-input et-login-input" dir="ltr" autocomplete="current-password" required>
-							<button type="button" class="et-pass-toggle" data-target="et-admin-code-input" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
-						</div>
-						<div id="et-admin-login-msg" class="et-inline-msg et-inline-msg--error" role="alert" hidden></div>
-						<button type="submit" class="et-submit-btn" id="et-admin-login-btn">دخول</button>
-					</form>
-				</div>
 
 				<div id="et-admin-panel" hidden class="et-admin-shell">
 					<aside class="et-admin-sidebar">
-						<div class="et-admin-sidebar-brand">🔐 لوحة الإدارة</div>
+						<div class="et-admin-sidebar-brand">🔐 الإدارة<?php if ( $admin_name !== '' ) : ?><div class="et-admin-who"><?php echo e( $admin_name ); ?></div><?php endif; ?></div>
 						<nav class="et-admin-nav">
 							<button type="button" class="et-tab et-tab--active" id="et-admin-tab-dashboard">🏠 <span>لوحة القيادة</span></button>
 							<button type="button" class="et-tab" id="et-admin-tab-attendance">📍 <span>الحضور والانصراف</span></button>
@@ -416,11 +372,25 @@
 							<button type="button" class="et-tab" id="et-admin-tab-leave">🏖️ <span>الإجازات السنوية</span><span class="et-tab-count" id="et-admin-leave-count" hidden>0</span></button>
 							<button type="button" class="et-tab" id="et-admin-tab-sick">🩺 <span>الإجازات المرضية</span><span class="et-tab-count" id="et-admin-sick-count" hidden>0</span></button>
 							<button type="button" class="et-tab" id="et-admin-tab-permission">🕐 <span>الاستئذانات</span><span class="et-tab-count" id="et-admin-permission-count" hidden>0</span></button>
+							<div class="et-admin-nav-group">إدارة النظام</div>
+							<button type="button" class="et-tab" data-embed-page="et-employees">👤 <span>الموظفون</span></button>
+							<button type="button" class="et-tab" data-embed-page="et-departments">🏢 <span>الأقسام</span></button>
+							<button type="button" class="et-tab" data-embed-page="et-updates">📝 <span>التحديثات اليومية</span></button>
+							<button type="button" class="et-tab" data-embed-page="et-problems">⚠️ <span>المشاكل</span></button>
+							<button type="button" class="et-tab" data-embed-page="employee-tracker">📉 <span>الإحصاءات</span></button>
+							<button type="button" class="et-tab" data-embed-page="et-reports">📑 <span>التقارير والتصدير</span></button>
+							<button type="button" class="et-tab" data-embed-page="et-weekly-tasks">🗓️ <span>كل المهام الأسبوعية</span></button>
+							<button type="button" class="et-tab" data-embed-page="et-settings">⚙️ <span>الإعدادات</span></button>
+							<button type="button" class="et-tab" data-embed-page="et-admins">🛡️ <span>المديرون</span></button>
 						</nav>
-						<button type="button" class="et-admin-sidebar-logout" id="et-admin-logout">خروج ‹</button>
+						<button type="button" class="et-admin-sidebar-logout" id="et-admin-logout">‹ تسجيل الخروج</button>
 					</aside>
 
 					<div class="et-admin-main">
+						<div id="et-admin-panel-embed" hidden>
+							<div id="et-admin-embed-loading" class="et-empty">جارِ التحميل…</div>
+							<iframe id="et-admin-embed-frame" title="قسم الإدارة" class="et-admin-embed-frame"></iframe>
+						</div>
 						<div id="et-admin-panel-attendance" hidden>
 							<div class="et-view-toggle">
 								<button type="button" class="et-view-toggle-btn et-view-toggle-btn--active" id="et-att-subtab-day">📅 تحضير اليوم</button>

@@ -67,7 +67,12 @@ class AdminController extends Controller
     /** يعرض محتوى صفحة داخل قالب لوحة الإدارة */
     public static function render(string $html, string $page, string $title)
     {
-        return response()->view('admin.layout', [
+        // كل أقسام الإدارة تُعرض داخل صفحة الإدارة (/admin)؛ فتح القسم مباشرة يرجع لها على نفس القسم
+        if (! request()->boolean('embed') && request()->isMethod('get')) {
+            return redirect('/admin#' . $page);
+        }
+
+        return response()->view(request()->boolean('embed') ? 'admin.embed' : 'admin.layout', [
             'html'       => $html,
             'page'       => $page,
             'title'      => $title,

@@ -30,7 +30,7 @@ class AdminUsersController extends Controller
 
         User::create(['name' => $data['name'], 'email' => strtolower($data['email']), 'password' => $data['password']]);
 
-        return redirect('/admin/et-admins')->with('status', 'تمت إضافة المدير ' . $data['name'] . '.');
+        return redirect(self::back())->with('status', 'تمت إضافة المدير ' . $data['name'] . '.');
     }
 
     public function updatePassword(Request $request, User $user)
@@ -47,22 +47,28 @@ class AdminUsersController extends Controller
             $request->session()->regenerate();
         }
 
-        return redirect('/admin/et-admins')->with('status', 'تم تغيير كلمة مرور ' . $user->name . '. جلساته المفتوحة في تبويب الإدارة أُنهيت.');
+        return redirect(self::back())->with('status', 'تم تغيير كلمة مرور ' . $user->name . '. جلساته المفتوحة في تبويب الإدارة أُنهيت.');
     }
 
     public function destroy(User $user)
     {
         if ($user->id === Auth::id()) {
-            return redirect('/admin/et-admins')->withErrors(['delete' => 'لا يمكنك حذف حسابك وأنت مسجّل الدخول به.']);
+            return redirect(self::back())->withErrors(['delete' => 'لا يمكنك حذف حسابك وأنت مسجّل الدخول به.']);
         }
         if (User::count() <= 1) {
-            return redirect('/admin/et-admins')->withErrors(['delete' => 'يجب أن يبقى مدير واحد على الأقل.']);
+            return redirect(self::back())->withErrors(['delete' => 'يجب أن يبقى مدير واحد على الأقل.']);
         }
 
         $name = $user->name;
         $user->delete();
 
-        return redirect('/admin/et-admins')->with('status', 'تم حذف حساب ' . $name . '.');
+        return redirect(self::back())->with('status', 'تم حذف حساب ' . $name . '.');
+    }
+
+    /** يرجع لصفحة المديرين بنفس الوضع (داخل صفحة الإدارة) */
+    private static function back(): string
+    {
+        return '/admin/et-admins?embed=1';
     }
 
     private function messages(): array

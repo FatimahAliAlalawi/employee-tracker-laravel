@@ -14,15 +14,11 @@
 	var WORK_STATUS_LABELS = {};
 	WORK_STATUS_OPTS.forEach(function(o){ WORK_STATUS_LABELS[o[0]] = o[1]; });
 
-	var viewPicker = document.getElementById('et-view-picker');
 	var viewForm = document.getElementById('et-view-form');
 	var viewSuccess = document.getElementById('et-view-success');
 	var viewAdmin = document.getElementById('et-view-admin');
-	var pickerMsg = document.getElementById('et-picker-msg');
-	var loginForm = document.getElementById('et-login-form');
-	var loginEmail = document.getElementById('et-login-email');
-	var loginPassword = document.getElementById('et-login-password');
-	var loginSubmit = document.getElementById('et-login-submit');
+	var MODE = root.dataset.mode || 'employee';
+	var LOGOUT_URL = root.dataset.logout;
 
 	/* ---------- الوضع الداكن ---------- */
 	var darkToggle = document.getElementById('et-dark-toggle');
@@ -185,7 +181,6 @@
 	var repliesList = document.getElementById('et-replies-list');
 
 	function showView(name){
-		viewPicker.hidden = name !== 'picker';
 		viewForm.hidden = name !== 'form';
 		viewSuccess.hidden = name !== 'success';
 		viewAdmin.hidden = name !== 'admin';
@@ -1844,14 +1839,9 @@
 		return fetch(REST + path, options).then(function(res){
 			return res.json().then(function(json){
 				if(!res.ok){
-					// جلسة إدارة منتهية/ملغاة (مثلًا بعد تغيير الرمز): نعيد عرض شاشة إدخال الرمز بدل أخطاء متتالية
-					if (res.status === 401 && json && (json.code === 'et_invalid_admin_token' || json.code === 'et_admin_token_expired')) {
-						try { sessionStorage.removeItem('et_admin_token'); } catch(e){}
-						if (typeof adminState !== 'undefined' && adminState.token) {
-							adminState.token = null;
-							if (typeof adminLoginBox !== 'undefined' && adminLoginBox) adminLoginBox.hidden = false;
-							if (typeof adminPanel !== 'undefined' && adminPanel) adminPanel.hidden = true;
-						}
+					// الجلسة انتهت أو أُلغيت (مثلًا بعد تغيير كلمة المرور): نرجع لصفحة الدخول بدل أخطاء متتالية
+					if (res.status === 401 && json && ['et_invalid_admin_token', 'et_admin_token_expired', 'et_invalid_token', 'et_token_expired'].indexOf(json.code) !== -1) {
+						window.location.href = '/';
 					}
 					throw (json && json.message) ? json.message : 'حدث خطأ غير متوقع';
 				}
@@ -1885,60 +1875,36 @@
 		el.textContent = text;
 	}
 
-	/* ---------- دخول الموظف: البريد الإلكتروني + كلمة المرور ---------- */
-	loginForm.addEventListener('submit', function(ev){
-		ev.preventDefault();
-		var email = loginEmail.value.trim();
-		var password = loginPassword.value;
-		if(!email || !password){
-			showLoginError(pickerMsg, 'أدخل البريد الإلكتروني وكلمة المرور.');
-			(email ? loginPassword : loginEmail).focus();
-			return;
+	/* ---------- بدء جلسة الموظف (صفحة الموظف /employee) ---------- */
+	function startEmployeeSession(data){
+		state.token = data.token;
+		state.employeeId = data.employee.id;
+		state.employeeName = data.employee.name;
+		document.getElementById('et-password-username').value = data.employee.email || '';
+		document.getElementById('et-greeting').textContent = '👋 مرحبًا ' + data.employee.name;
+		loadEmployees(state.token);
+		refreshNotifBadge();
+
+		if(data.gamification && data.gamification.streak > 0){
+			document.getElementById('et-streak-badge').hidden = false;
+			document.getElementById('et-streak-count').textContent = data.gamification.streak;
 		}
-		pickerMsg.hidden = true;
-		loginSubmit.disabled = true;
-		loginSubmit.textContent = 'جارِ الدخول…';
-		apiFetch('/login', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email: email, password: password })
-		}).then(function(data){
-			state.token = data.token;
-			state.employeeId = data.employee.id;
-			state.employeeName = data.employee.name;
-			loginPassword.value = '';
-			document.getElementById('et-password-username').value = email;
-			document.getElementById('et-greeting').textContent = '👋 مرحبًا ' + data.employee.name;
-			loadEmployees(state.token);
-			refreshNotifBadge();
 
-			if(data.gamification && data.gamification.streak > 0){
-				document.getElementById('et-streak-badge').hidden = false;
-				document.getElementById('et-streak-count').textContent = data.gamification.streak;
-			}
-
-			if(data.already_submitted && !data.can_edit){
+		if(data.already_submitted && !data.can_edit){
+			alreadyMsg.hidden = false;
+			alreadyMsg.textContent = 'لقد أرسلت تحديثك اليوم بالفعل ✅ يمكنك التواصل مع إدارتك المباشرة لأي تعديل إضافي.';
+			form.hidden = true;
+		} else {
+			alreadyMsg.hidden = true;
+			form.hidden = false;
+			if(data.already_submitted && data.can_edit){
 				alreadyMsg.hidden = false;
-				alreadyMsg.textContent = 'لقد أرسلت تحديثك اليوم بالفعل ✅ يمكنك التواصل مع إدارتك المباشرة لأي تعديل إضافي.';
-				form.hidden = true;
-			} else {
-				alreadyMsg.hidden = true;
-				form.hidden = false;
-				if(data.already_submitted && data.can_edit){
-					alreadyMsg.hidden = false;
-					alreadyMsg.textContent = 'لديك تحديث مُرسل اليوم، ولا يزال بإمكانك تعديله خلال المهلة المتاحة.';
-				}
+				alreadyMsg.textContent = 'لديك تحديث مُرسل اليوم، ولا يزال بإمكانك تعديله خلال المهلة المتاحة.';
 			}
-			showView('form');
-			showTab('update');
-		}).catch(function(err){
-			showLoginError(pickerMsg, typeof err === 'string' ? err : 'تعذر تسجيل الدخول، حاول مجددًا.');
-			loginPassword.select();
-		}).then(function(){
-			loginSubmit.disabled = false;
-			loginSubmit.textContent = 'دخول';
-		});
-	});
+		}
+		showView('form');
+		showTab('update');
+	}
 
 	/* ---------- الموظف يغيّر كلمة مروره ---------- */
 	var passwordForm = document.getElementById('et-password-form');
@@ -1969,57 +1935,33 @@
 		}).then(function(){ passwordSubmit.disabled = false; });
 	});
 
-	// يمسح كوكي الجلسة بالسيرفر (المستخدم لفتح المرفقات المحمية) عند الخروج
-	function serverLogout(isAdmin){
-		apiFetch('/logout', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ admin: isAdmin ? 1 : 0 })
-		}).catch(function(){});
+	/** تسجيل الخروج: ينهي الجلسة بالسيرفر ويرجع لصفحة الدخول */
+	function doLogout(){
+		try { sessionStorage.removeItem('et_admin_token'); } catch(e){}
+		var f = document.createElement('form');
+		f.method = 'post';
+		f.action = LOGOUT_URL;
+		var t = document.createElement('input');
+		t.type = 'hidden'; t.name = '_token'; t.value = NONCE;
+		f.appendChild(t);
+		document.body.appendChild(f);
+		f.submit();
 	}
 
-	document.getElementById('et-change-name').addEventListener('click', function(){
-		serverLogout(false);
-		state.token = null;
-		tasksLoaded = false;
-		form.reset();
-		state.selectedFiles = [];
-		renderFileList();
-		document.getElementById('et-problem-fields').hidden = true;
-		document.getElementById('et-assistance-field').hidden = true;
-		document.getElementById('et-streak-badge').hidden = true;
-		resetToLogin();
-	});
+	document.getElementById('et-change-name').addEventListener('click', doLogout);
+	// بعد إرسال التحديث: الرجوع لصفحة الموظف نفسها (لا خروج)
 	document.getElementById('et-success-back').addEventListener('click', function(){
-		serverLogout(false);
-		state.token = null;
-		tasksLoaded = false;
 		form.reset();
 		state.selectedFiles = [];
 		renderFileList();
-		resetToLogin();
+		showView('form');
+		showTab('update');
 	});
 
-	function resetToLogin(){
-		state.employees = [];
-		passwordForm.reset();
-		passwordMsg.hidden = true;
-		pickerMsg.hidden = true;
-		loginPassword.value = '';
-		showView('picker');
-		setTimeout(function(){ (loginEmail.value ? loginPassword : loginEmail).focus(); }, 50);
-	}
-
-	// ================= قسم "الإدارة" — دخول برمز سري مشترك تحدده الإدارة من الإعدادات =================
+	// ================= صفحة الإدارة (/admin) =================
 	var adminState = { token: null };
 
-	var adminLoginBox = document.getElementById('et-admin-login-box');
 	var adminPanel = document.getElementById('et-admin-panel');
-	var adminCodeInput = document.getElementById('et-admin-code-input');
-	var adminEmailInput = document.getElementById('et-admin-email-input');
-	var adminLoginForm = document.getElementById('et-admin-login-form');
-	var adminLoginMsg = document.getElementById('et-admin-login-msg');
-	var adminLoginBtn = document.getElementById('et-admin-login-btn');
 	var adminLogoutBtn = document.getElementById('et-admin-logout');
 
 	var adminTabAttendance = document.getElementById('et-admin-tab-attendance');
@@ -2156,83 +2098,52 @@
 		return d.getFullYear() + '-' + m + '-' + day;
 	}
 
-	document.getElementById('et-goto-admin').addEventListener('click', function(){
-		showView('admin');
-		var cached = sessionStorage.getItem('et_admin_token');
-		if(cached){
-			adminState.token = cached;
-			enterAdminPanel();
-		} else {
-			adminLoginBox.hidden = false;
-			adminPanel.hidden = true;
-			document.getElementById('et-admin-back').hidden = true;
-			setTimeout(function(){ adminEmailInput.focus(); }, 50);
-		}
-	});
-
-	document.getElementById('et-admin-back').addEventListener('click', function(){
-		showView('picker');
-	});
-	document.getElementById('et-admin-switch-employee').addEventListener('click', function(){
-		adminLoginMsg.hidden = true;
-		showView('picker');
-		setTimeout(function(){ loginEmail.focus(); }, 50);
-	});
-
-	adminLoginForm.addEventListener('submit', function(ev){
-		ev.preventDefault();
-		var email = adminEmailInput.value.trim();
-		var code = adminCodeInput.value;
-		if(!email || !code){
-			showLoginError(adminLoginMsg, 'أدخل البريد الإلكتروني وكلمة المرور.');
-			(email ? adminCodeInput : adminEmailInput).focus();
-			return;
-		}
-		adminLoginMsg.hidden = true;
-		adminLoginBtn.disabled = true;
-		adminLoginBtn.textContent = 'جارِ الدخول…';
-		apiFetch('/admin-login', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email: email, password: code })
-		}).then(function(data){
-			adminState.token = data.token;
-			sessionStorage.setItem('et_admin_token', data.token);
-			adminCodeInput.value = '';
-			enterAdminPanel();
-		}).catch(function(err){
-			adminLoginMsg.hidden = false;
-			adminLoginMsg.textContent = typeof err === 'string' ? err : 'تعذر تسجيل الدخول، حاول مجددًا.';
-		}).then(function(){
-			adminLoginBtn.disabled = false;
-			adminLoginBtn.textContent = 'دخول';
-		});
-	});
-
-	adminLogoutBtn.addEventListener('click', function(){
-		serverLogout(true);
-		adminState.token = null;
-		sessionStorage.removeItem('et_admin_token');
-		adminLoginBox.hidden = false;
-		adminPanel.hidden = true;
-		document.getElementById('et-admin-back').hidden = true;
-		state.employees = [];
-	});
+	adminLogoutBtn.addEventListener('click', doLogout);
 
 	function enterAdminPanel(){
-		adminLoginMsg.hidden = true;
-		adminLoginBox.hidden = true;
 		adminPanel.hidden = false;
-		document.getElementById('et-admin-back').hidden = false;
 		if(!adminAddWeek.value) adminAddWeek.value = currentWeekStartISO();
 		if(adminAddRows.children.length === 0){ addAdminTaskRow(); }
 		populateAdminEmployeeSelects();
-		showAdminTab('dashboard');
+		// رابط مباشر لقسم (مثل /admin#et-employees) يفتح القسم نفسه
+		var hashPage = (window.location.hash || '').replace('#', '');
+		var known = Array.prototype.some.call(adminEmbedButtons, function(b){ return b.getAttribute('data-embed-page') === hashPage; });
+		showAdminTab(known ? 'embed:' + hashPage : 'dashboard');
 		refreshNotifBadge();
 		headerSearch.hidden = false;
 	}
 
+	var adminPanelEmbed = document.getElementById('et-admin-panel-embed');
+	var adminEmbedFrame = document.getElementById('et-admin-embed-frame');
+	var adminEmbedLoading = document.getElementById('et-admin-embed-loading');
+	var adminEmbedButtons = document.querySelectorAll('[data-embed-page]');
+	adminEmbedButtons.forEach(function(btn){
+		btn.addEventListener('click', function(){ showAdminTab('embed:' + btn.getAttribute('data-embed-page')); });
+	});
+	adminEmbedFrame.addEventListener('load', function(){ adminEmbedLoading.hidden = true; });
+	// صفحة القسم المضمّنة ترسل ارتفاعها حتى يظهر كاملًا بلا شريط تمرير داخلي
+	window.addEventListener('message', function(e){
+		if (e.origin !== window.location.origin || !e.data || !e.data.etEmbedHeight) return;
+		adminEmbedFrame.style.height = Math.max(600, e.data.etEmbedHeight) + 'px';
+	});
+
 	function showAdminTab(name){
+		var embedPage = name.indexOf('embed:') === 0 ? name.slice(6) : '';
+		adminEmbedButtons.forEach(function(btn){
+			btn.className = 'et-tab' + (btn.getAttribute('data-embed-page') === embedPage ? ' et-tab--active' : '');
+		});
+		adminPanelEmbed.hidden = !embedPage;
+		if (embedPage) {
+			var src = '/admin/' + embedPage + '?embed=1';
+			if (adminEmbedFrame.getAttribute('src') !== src) {
+				adminEmbedLoading.hidden = false;
+				adminEmbedFrame.style.height = '600px';
+				adminEmbedFrame.setAttribute('src', src);
+			}
+			try { window.location.hash = embedPage; } catch(e){}
+		} else {
+			try { history.replaceState(null, '', window.location.pathname); } catch(e){}
+		}
 		adminTabAttendance.className = 'et-tab' + (name === 'attendance' ? ' et-tab--active' : '');
 		adminTabDashboard.className = 'et-tab' + (name === 'dashboard' ? ' et-tab--active' : '');
 		adminTabView.className = 'et-tab' + (name === 'view' ? ' et-tab--active' : '');
@@ -4628,4 +4539,16 @@
 			submitBtn.textContent = 'إرسال التحديث';
 		});
 	});
+	/* ---------- كل صفحة تفتح قسمها مباشرة ---------- */
+	if (MODE === 'admin') {
+		adminState.token = root.dataset.adminToken;
+		try { sessionStorage.setItem('et_admin_token', adminState.token); } catch(e){}
+		showView('admin');
+		enterAdminPanel();
+	} else {
+		var sessionData = null;
+		try { sessionData = JSON.parse(root.dataset.employeeSession || 'null'); } catch(e){}
+		if (sessionData && sessionData.token) { startEmployeeSession(sessionData); }
+		else { window.location.href = '/'; }
+	}
 })();

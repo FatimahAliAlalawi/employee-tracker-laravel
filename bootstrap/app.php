@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // فلا نريد أن يشفّرها Laravel مرة ثانية.
         $middleware->encryptCookies(except: ['et_emp_session', 'et_wp_admin_pin']);
         $middleware->redirectGuestsTo(fn () => route('login'));
+        $middleware->alias([
+            'admin.token' => \App\Http\Middleware\AdminTokenSession::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
